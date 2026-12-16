@@ -1,0 +1,32 @@
+# Finding: osTicket Information Exposure / Trust Abuse
+
+
+## 1. CWE
+CWE-200: Exposure of Sensitive Information to an Unauthorized Actor
+
+## 2. CVSS 4.0
+- **Base score:** 6.9 (Medium)
+- **Vector:** `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N`
+- Baseline for a typical case. It assumes unauthenticated information disclosure. The finding is a pivot rather than a direct host compromise. Re-score with the FIRST calculator (https://www.first.org/cvss/calculator/4.0) once you know the real access level and impact.
+
+## 3. Description
+The osTicket instance at `[URL]` accepts unauthenticated ticket creation and issues or exposes an internal email address for the queue, and the surrounding workflow trusts messages that arrive at that address. [State what information is exposed and which downstream system trusts it.]
+
+## 4. Impact
+An attacker can obtain an organization email address and read replies sent to the ticket, which is enough to complete email-based registration or verification on a system that trusts that domain, such as a gated `[GitLab / chat]` instance. The ticket system becomes a channel to pivot into other applications. [Record the address obtained and the system it unlocked.]
+
+## 5. PoC (with screenshots)
+*Custom to the environment. Complete during testing.*
+
+- **Affected endpoint / parameter:** `[ ]`
+- **Payload / request used:** `[ ]`
+- **Prerequisites (auth, role, etc.):** `[ ]`
+
+**Steps to reproduce**
+1. `[request or action]`
+2. `[payload sent / value changed]`
+3. `[observed result]`
+
+**Evidence**
+- `[screenshot_01, request]`
+- `[screenshot_02, response / result]`

@@ -1,0 +1,82 @@
+### What is It:
+Command injection is a server-side input validation flaw that allows attackers to insert and execute arbitrary system commands on the backend web server. This vulnerability is especially severe since it could lead to complete server and network compromises via remote code execution. Usually command injection vulnerabilities arise when user input is fed into a function, directly or indirectly, that executes system commands. 
+### How to Find It
+You can identify command injection vulnerabilities by inserting special characters at the end of inputs to test for errors. 
+#### Commands:
+
+| Command | Description                                                            |
+| ------- | ---------------------------------------------------------------------- |
+| `;`     | Semicolon (Command Separator)                                          |
+| `\n`    | New Line (Splits commands across multiple lines)                       |
+| `&`     | Ampersand (Do X and Do Y Immediately)                                  |
+| \|      | Pipe (Send X output to Y command)                                      |
+| `&&`    | Double ampersand (Do X, Wait for X to finish, and Do Y) (AND operator) |
+| \|\|    | Double pipe (OR operator)                                              |
+| ``      | Sub-shell (Executes command and outputs in standard output)            |
+| `$()`   | Sub-shell (Command Substitution with variables)                        |
+It is best to URL-encode every special character to ensure it can be properly processed by the backend rather than being ignored or rejected for being invalid characters.
+
+### How to Exploit it:
+Simply insert the command you want to run on the remote host and it will be executed. This is the most simplest vulnerability to exploit as you don't even need a web shell unless it's blind. 
+#### Filter Evasion Commands:
+To effectively evade filters first identify disallowed characters. You can then try filter evasions on the disallowed characters on a case by case basis. For advanced testing consider fuzzing with a wordlist of common special characters to see which ones return different results.  
+
+| Command                                | Description                                                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| URL-Encoding                           | Can bypass basic filters and helps with compatibility                                                                             |
+| Tabs (%09)                             | Acts the same as spaces, Linux and Windows both support tabs to separate arguments                                                |
+| ${IFS}                                 | Bash Internal Field Separator (Bash environment variable that resolves to a space)                                                |
+| {BASE, FLAG}                           | Bash Brace Expressions (Commands can be executed between curly brackets with commas if spaces are blacklisted in all other forms) |
+| ${PATH:0:1}                            | Bash Slash Environment Variable                                                                                                   |
+| ${LS_COLORS:10:1}                      | Bash Semicolon Environment Variable                                                                                               |
+| %HOMEPATH:~6,-11%                      | PowerShell Slash Environment Variable                                                                                             |
+| `$env:PROGRAMFILES[10]`                | PowerShell Space Environment Variable                                                                                             |
+| `$(tr '!-}' '"-~'<<<[)`                | Forward Slash via Character Shifting (Bash)                                                                                       |
+| `'`,`"`                                | Bash Ignored Characters (Used to separate letters in commands) (Must be a even amount and same type)                              |
+| `$@`,`\`                               | Bash Ignored Characters (Order and type don't matter)                                                                             |
+| `^`                                    | PowerShell Ignored Character                                                                                                      |
+| Case Manipulation                      | Mixing uppercase and lowercase characters (PowerShell is case insensitive)                                                        |
+| `$(tr "[A-Z]" "[a-z]"<<<"COMMAND")`    | Bash Alternative to Case Manipulation                                                                                             |
+| `$(rev<<<'COMMAND')`                   | Bash Command Reversing (Reverses the inputted string)                                                                             |
+| `iex "$('COMMAND'[-1..-20] -join '')"` | PowerShell Command Reversing (Reverses the inputted string)                                                                       |
+| Base64 Encoding                        | You can input a base64 string with a decoder command to bypass filters                                                            |
+
+#### Linux (Bashfuscator)
+```Bash
+#1
+git clone https://github.com/Bashfuscator/Bashfuscator
+#2
+cd Bashfuscator
+#3
+pip3 install setuptools==65
+#4
+python3 setup.py install --user
+#5
+cd ./bashfuscator/bin/
+#6
+./bashfuscator -c 'COMMAND'
+```
+
+#### Windows (DOSfuscation)
+```PowerShell
+#1
+git clone https://github.com/danielbohannon/Invoke-DOSfuscation.git
+#2
+cd Invoke-DOSfuscation
+#3
+Import-Module .\Invoke-DOSfuscation.psd1
+#4
+Invoke-DOSfuscation
+#5
+SET COMMAND #insert command
+#6
+encoding
+#7
+#integar encoding type
+1
+```
+### How to Prevent It:
+You can prevent command injection vulnerabilities with the following controls:
+1. Input Validation - checking user input against a strictly defined format ensures special characters and obfuscated inputs can't bypass basic blacklists or whitelists
+2. Input Sanitization - filtering user input (often downstream of input validation) and removing special characters that aren't necessary for the expected input format
+3. Server Configurations - ensure the backend server is hardened in the rare case a payload does slip through by configuring a Web Application Firewall (WAF), restricting the user running web services to least privilege access controls, preventing commonly abused functions (e.g. system()), limiting the accessibility of the server to a specific web root directory, rejecting double-encoded and non-ASCII inputs, and avoiding using outdated libraries or modules

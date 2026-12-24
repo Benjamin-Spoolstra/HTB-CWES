@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Exploitation Report, Trigger Methodology</title>
+<meta name="claude:search" content="An interactive single-page CWES (HackTheBox Certified Web Exploitation Specialist) report-writing cheatsheet built on a trigger methodology: each event during the exam tells you which report section to fill in right then, so the report is ~90% written by the last flag. Includes a chronological trigger flowchart, a trigger-to-section lookup table, the SysReptor report skeleton, the anatomy of a single finding, a CVSS severity scale, evidence/screenshot rules, tooling, golden rules, and a pre-submission proofread checklist. Dark themed with a sidebar and a live filter box. Also called a pentest reporting cheatsheet, CWES report study reference, or web app pentest report workflow.">
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121722; --panel2:#0f131c; --line:#222a3a;
+    --ink:#e6edf3; --dim:#9aa6b8; --accent:#39d98a; --accent2:#4aa8ff;
+    --rce:#ff6b6b; --data:#4aa8ff; --auth:#c77dff; --warn:#ffd166; --code:#0a0d13;
+    --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;font-size:15px}
+  a{color:var(--accent2);text-decoration:none} a:hover{text-decoration:underline}
+  header.top{position:sticky;top:0;z-index:30;background:rgba(11,14,20,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header.top h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  header.top h1 small{color:var(--dim);font-weight:500}
+  .search{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .search input{background:var(--code);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    padding:8px 12px;width:260px;font-family:var(--mono);font-size:13px}
+  .search input:focus{outline:none;border-color:var(--accent)}
+  .btn{background:var(--code);border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:8px 12px;
+    cursor:pointer;font-size:13px}
+  .btn:hover{color:var(--ink);border-color:var(--accent)}
+  .layout{display:grid;grid-template-columns:220px 1fr;gap:28px;max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  nav.side{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px}
+  nav.side a{display:block;color:var(--dim);padding:6px 10px;border-radius:7px;font-size:13px}
+  nav.side a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+  main{min-width:0}
+  .lede{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border-radius:14px;padding:18px 20px;margin-bottom:26px}
+  .lede p{margin:6px 0 0;color:var(--dim)}
+  h2.sec{font-size:20px;margin:34px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px}
+  h2.sec::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
+  .phase{display:grid;grid-template-columns:44px 1fr;gap:14px;margin:0 0 12px;border:1px solid var(--line);
+    border-radius:12px;background:var(--panel);padding:14px 16px}
+  .pnum{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--accent);background:var(--code);
+    border:1px solid var(--line);border-radius:10px;min-height:40px;display:flex;align-items:center;justify-content:center;padding:4px}
+  .pbody h3{margin:2px 0 4px;font-size:15px} .pbody p{margin:0 0 8px;color:var(--dim);font-size:14px}
+  .card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;margin:0 0 14px;scroll-margin-top:72px}
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  .card-head h3{margin:0;font-size:16px}
+  .tag{font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .t-rce{color:var(--rce);border-color:#4a1e22} .t-data{color:var(--data);border-color:#1b3850}
+  .t-auth{color:var(--auth);border-color:#3a2450} .t-client{color:var(--warn);border-color:#4a3c16}
+  .intro{color:var(--dim);font-size:14px;margin:4px 0 10px}
+  .cmd{position:relative;background:var(--code);border:1px solid var(--line);border-radius:9px;
+    padding:9px 70px 9px 12px;margin:7px 0;display:flex;flex-direction:column;gap:3px}
+  .cmd code{font-family:var(--mono);font-size:13px;color:#d7e3f4;white-space:pre-wrap;word-break:break-word}
+  .cmd .note{color:var(--dim);font-size:12px;font-family:var(--sans)}
+  .copy{position:absolute;top:8px;right:8px;background:#1a2130;border:1px solid var(--line);color:var(--dim);
+    border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer;font-family:var(--mono)}
+  .copy:hover{color:var(--accent);border-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;overflow:hidden;border-radius:12px}
+  thead th{text-align:left;background:var(--panel2);color:var(--dim);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr{background:var(--panel)} tbody tr:hover{background:#161d2a}
+  td.trig{font-weight:600;width:26%} td.sect{color:var(--accent);width:28%;font-weight:600} td.fields{color:var(--dim);width:46%}
+  td code{font-family:var(--mono);font-size:12px;color:#d7e3f4}
+  .scrollhint{color:var(--dim);font-size:12px;margin:0 0 6px;font-family:var(--mono)}
+  .chartwrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto}
+  .chartwrap svg{height:auto;width:100%;max-width:960px;display:block;margin:0 auto}
+  ul.rules{margin:0;padding-left:0;list-style:none;display:grid;gap:8px}
+  ul.rules li{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px 10px 34px;position:relative;color:var(--ink)}
+  ul.rules li::before{content:"\25B8";position:absolute;left:12px;color:var(--accent)}
+  .report{border:1px dashed var(--line);border-radius:12px;background:var(--panel2);padding:4px 16px}
+  .report dt{font-family:var(--mono);color:var(--accent);margin-top:12px;font-size:13px}
+  .report dd{margin:2px 0 0;color:var(--dim);font-size:13px}
+  .sev td.s{font-weight:700;font-family:var(--mono)} .sev td.r{font-family:var(--mono);color:var(--dim)}
+  .hidden{display:none !important}
+  .nohits{color:var(--dim);padding:20px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 50px;color:var(--dim);font-size:12px}
+  @media (max-width:860px){ .layout{grid-template-columns:1fr} nav.side{display:none} .search input{width:150px} }
+  @media print{
+    :root{--bg:#fff;--panel:#fff;--panel2:#fff;--code:#f4f6fa;--ink:#111;--dim:#444;--line:#ccc}
+    header.top,nav.side,.search,.copy,.btn{display:none !important}
+    .layout{grid-template-columns:1fr;padding:0} body{font-size:11px}
+    .card,.phase,.cmd,table{break-inside:avoid}
+    a{color:#111}
+    .chartwrap{overflow:visible}
+    .scrollhint{display:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Web Exploitation Report, Trigger Methodology <small>CWES reporting cheatsheet</small></h1>
+  <div class="search">
+    <input id="q" type="search" placeholder="filter triggers / fields…" autocomplete="off">
+    <button class="btn" onclick="clearF()">clear</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="side">
+    <a href="#how">How to use</a>
+    <a href="#flow">Trigger flowchart</a>
+    <a href="#lookup">Trigger → section</a>
+    <a href="#skeleton">Report skeleton</a>
+    <a href="#finding">Anatomy of a finding</a>
+    <a href="#sev">Severity scale</a>
+    <a href="#evidence">Evidence rules</a>
+    <a href="#tools">Tooling</a>
+    <a href="#rules">Golden rules</a>
+    <a href="#proof">Pre-submission</a>
+  </nav>
+  <main>
+    <div class="lede" id="how">
+      <strong>Write the report while you hack, not after.</strong>
+      <p>Every event in the exam is a trigger that tells you which part of the report to fill in right then,
+      while the command and its output are still on your screen. Work that way and the report is roughly 90%
+      written by the time you capture the last flag, so nothing piles up at the end. Read the flowchart top to
+      bottom, then keep the lookup table open beside your terminal. The filter box jumps to any trigger or field,
+      and the page prints clean.</p>
+    </div>
+
+    <h2 class="sec" id="flow">The trigger flowchart</h2>
+    <p class="intro">Follow the engagement timeline down the centre. Each trigger on the left opens the section on the right.
+    Colour marks the report area:
+    <span style="color:var(--accent)">green = setup &amp; admin</span>,
+    <span style="color:var(--data)">blue = discovery &amp; evidence</span>,
+    <span style="color:var(--rce)">red = findings</span>,
+    <span style="color:var(--auth)">purple = access &amp; walkthrough</span>.</p>
+    <div class="chartwrap">
+      <svg viewBox="0 0 960 892" xmlns="http://www.w3.org/2000/svg" style="background:transparent" role="img" aria-label="Trigger-to-section reporting flowchart">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9c2d0"/></marker>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity="0.35"/></filter>
+        </defs>
+
+        <!-- vertical spine connectors -->
+        <g stroke="#b9c2d0" stroke-width="1.3" fill="none">
+          <path d="M235,86 L235,140" marker-end="url(#ah)"/>
+          <path d="M235,180 L235,234" marker-end="url(#ah)"/>
+          <path d="M235,274 L235,328" marker-end="url(#ah)"/>
+          <path d="M235,368 L235,422" marker-end="url(#ah)"/>
+          <path d="M235,462 L235,516" marker-end="url(#ah)"/>
+          <path d="M235,556 L235,610" marker-end="url(#ah)"/>
+          <path d="M235,650 L235,704" marker-end="url(#ah)"/>
+          <path d="M235,744 L235,798" marker-end="url(#ah)"/>
+        </g>
+        <!-- trigger to section connectors -->
+        <g stroke="#b9c2d0" stroke-width="1.2" fill="none">
+          <path d="M365,56 L478,56" marker-end="url(#ah)"/>
+          <path d="M365,150 L478,150" marker-end="url(#ah)"/>
+          <path d="M365,244 L478,244" marker-end="url(#ah)"/>
+          <path d="M365,338 L478,338" marker-end="url(#ah)"/>
+          <path d="M365,432 L478,432" marker-end="url(#ah)"/>
+          <path d="M365,526 L478,526" marker-end="url(#ah)"/>
+          <path d="M365,620 L478,620" marker-end="url(#ah)"/>
+          <path d="M365,714 L478,714" marker-end="url(#ah)"/>
+          <path d="M365,838 L478,838" marker-end="url(#ah)"/>
+        </g>
+
+        <!-- 0 exam starts -->
+        <g filter="url(#soft)"><rect x="105" y="26" width="260" height="60" rx="12" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.4"/></g>
+        <text x="235" y="50" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="700" fill="#c9ffe4">Exam starts</text>
+        <text x="235" y="70" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" fill="#c9ffe4">clock running, scope in hand</text>
+        <g filter="url(#soft)"><rect x="478" y="30" width="430" height="52" rx="10" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.2"/></g>
+        <text x="498" y="52" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Meta, Document Control, Scope,</text>
+        <text x="498" y="70" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">and a first draft of the Executive Summary</text>
+
+        <!-- 1 host/service -->
+        <g filter="url(#soft)"><rect x="135" y="140" width="200" height="40" rx="10" fill="#102a3a" stroke="#4aa8ff" stroke-width="1.4"/></g>
+        <text x="235" y="164" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#cfe9ff">Host / service found</text>
+        <g filter="url(#soft)"><rect x="478" y="128" width="430" height="44" rx="10" fill="#102a3a" stroke="#4aa8ff" stroke-width="1.2"/></g>
+        <text x="498" y="155" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Host &amp; Service Discovery row: port, service, version, notes</text>
+
+        <!-- 2 vhost -->
+        <g filter="url(#soft)"><rect x="135" y="234" width="200" height="40" rx="10" fill="#102a3a" stroke="#4aa8ff" stroke-width="1.4"/></g>
+        <text x="235" y="258" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#cfe9ff">Vhost / subdomain found</text>
+        <g filter="url(#soft)"><rect x="478" y="222" width="430" height="44" rx="10" fill="#102a3a" stroke="#4aa8ff" stroke-width="1.2"/></g>
+        <text x="498" y="249" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Subdomain Discovery row: URL, how found, description</text>
+
+        <!-- 3 vuln confirmed -->
+        <g filter="url(#soft)"><rect x="135" y="328" width="200" height="40" rx="10" fill="#3a1113" stroke="#ff6b6b" stroke-width="1.4"/></g>
+        <text x="235" y="352" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#ffd7d7">Vulnerability confirmed</text>
+        <g filter="url(#soft)"><rect x="478" y="312" width="430" height="52" rx="10" fill="#3a1113" stroke="#ff6b6b" stroke-width="1.2"/></g>
+        <text x="498" y="334" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">One new Finding, never grouped. Title, CWE, CVSS,</text>
+        <text x="498" y="352" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">impact, PoC, and short / medium / long-term fixes</text>
+
+        <!-- 4 foothold -->
+        <g filter="url(#soft)"><rect x="135" y="422" width="200" height="40" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.4"/></g>
+        <text x="235" y="446" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#e7d6ff">Foothold on a host</text>
+        <g filter="url(#soft)"><rect x="478" y="410" width="430" height="44" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.2"/></g>
+        <text x="498" y="437" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Add to Exploited Hosts, start the Detailed Walkthrough</text>
+
+        <!-- 5 root -->
+        <g filter="url(#soft)"><rect x="135" y="516" width="200" height="40" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.4"/></g>
+        <text x="235" y="540" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#e7d6ff">root / admin / DB owner</text>
+        <g filter="url(#soft)"><rect x="478" y="504" width="430" height="44" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.2"/></g>
+        <text x="498" y="531" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Host Cleanup: files dropped, MD5 sums, anything reverted</text>
+
+        <!-- 6 account -->
+        <g filter="url(#soft)"><rect x="135" y="610" width="200" height="40" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.4"/></g>
+        <text x="235" y="634" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#e7d6ff">Account compromised</text>
+        <g filter="url(#soft)"><rect x="478" y="598" width="430" height="44" rx="10" fill="#2a1038" stroke="#c77dff" stroke-width="1.2"/></g>
+        <text x="498" y="625" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Compromised Users row: user, host, how, privilege level</text>
+
+        <!-- 7 flag -->
+        <g filter="url(#soft)"><rect x="135" y="704" width="200" height="40" rx="10" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.4"/></g>
+        <text x="235" y="728" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600" fill="#c9ffe4">Flag captured</text>
+        <g filter="url(#soft)"><rect x="478" y="692" width="430" height="44" rx="10" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.2"/></g>
+        <text x="498" y="719" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Flags Discovered row: number, host, path, value, method</text>
+
+        <!-- 8 done -->
+        <g filter="url(#soft)"><rect x="105" y="798" width="260" height="80" rx="12" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.6"/></g>
+        <text x="235" y="826" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="700" fill="#c9ffe4">Engagement done</text>
+        <text x="235" y="846" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" fill="#c9ffe4">last 10%, then submit</text>
+        <text x="235" y="864" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" fill="#c9ffe4">break before proofread</text>
+        <g filter="url(#soft)"><rect x="478" y="814" width="430" height="48" rx="10" fill="#0f2a1a" stroke="#39d98a" stroke-width="1.2"/></g>
+        <text x="498" y="834" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">Assessment Overview, Recommendations, revisit</text>
+        <text x="498" y="852" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" fill="#e6edf3">remediation for posture advice, then proofread</text>
+      </svg>
+    </div>
+
+    <h2 class="sec" id="lookup">Trigger → section lookup</h2>
+    <p class="intro">When the event on the left happens, stop and fill the section in the middle with the fields on the right. Then go back to hacking.</p>
+    <table>
+      <thead><tr><th>Trigger event</th><th>Section to fill</th><th>Fields to complete now</th></tr></thead>
+      <tbody>
+        <tr data-searchable><td class="trig">Exam starts</td><td class="sect">Meta, Document Control, Scope, Executive Summary (draft)</td><td class="fields">Client and tester details, version row, dates, in-scope hosts and URLs. Draft the summary while the engagement is fresh, finish it at the end.</td></tr>
+        <tr data-searchable><td class="trig">Host or service found (nmap, whatweb)</td><td class="sect">Host &amp; Service Discovery</td><td class="fields">One row per host: <code>port</code>, <code>service / version</code>, and notes on what it exposes.</td></tr>
+        <tr data-searchable><td class="trig">Vhost or subdomain found (ffuf, gobuster)</td><td class="sect">Subdomain Discovery</td><td class="fields"><code>URL</code>, how you discovered it, short description of what it serves.</td></tr>
+        <tr data-searchable><td class="trig">Vulnerability confirmed (one probe fired)</td><td class="sect">Findings (one per bug)</td><td class="fields">Title, CWE, CVSS vector and score, overview, impact, affected components, recommendations, references, and PoC details. Add matching short, medium, and long-term remediation items.</td></tr>
+        <tr data-searchable><td class="trig">Foothold on a host (shell, SQLi file write, upload RCE)</td><td class="sect">Exploited Hosts + Detailed Walkthrough</td><td class="fields">Add the host to Exploited Hosts. Start the walkthrough of the chain that got you there, in the third person.</td></tr>
+        <tr data-searchable><td class="trig">root / admin / DB owner on a host</td><td class="sect">Changes &amp; Host Cleanup</td><td class="fields">Every file you transferred (with its MD5), every config you touched, and anything you reverted, so the client can separate your activity from a real breach.</td></tr>
+        <tr data-searchable><td class="trig">Account or user compromised</td><td class="sect">Compromised Users</td><td class="fields">The account, which host, how you got it, and the privilege it holds. Keep local and any domain accounts in separate tables.</td></tr>
+        <tr data-searchable><td class="trig">Flag captured</td><td class="sect">Flags Discovered</td><td class="fields">Flag number, host, the flag value, its full path, and the method that reached it.</td></tr>
+        <tr data-searchable><td class="trig">Engagement finished</td><td class="sect">Assessment Overview, Recommendations, Domain Password Review</td><td class="fields">Write the plain-language overview and recommendations, widen the remediation into posture advice, add password stats if a dump was in scope, then proofread.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 class="sec" id="skeleton">The report skeleton</h2>
+    <p class="intro">The SysReptor HTB template, in order. Create the whole skeleton at the start so every trigger has a home to drop into.</p>
+    <div class="phase" data-searchable><div class="pnum">1</div><div class="pbody"><h3>Meta &amp; Document Control</h3><p>Client, tester, report version history, confidentiality note. Filled at the start, nudged at the end.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">2</div><div class="pbody"><h3>Executive Summary</h3><p>Non-technical. What was tested, the posture in plain words, and the few things leadership should act on. Draft early, finalise last.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">3</div><div class="pbody"><h3>Assessment Summary</h3><p>Scope, approach, and the headline numbers: how many findings at each severity.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">4</div><div class="pbody"><h3>Compromise Walkthrough</h3><p>The attack chain end to end, third person, shortest path only in the summary version. Screenshots labelled and redacted.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">5</div><div class="pbody"><h3>Remediation Summary</h3><p>Short, medium, and long-term fixes gathered from every finding, plus broader posture advice.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">6</div><div class="pbody"><h3>Appendix</h3><p>Severity definitions, host and subdomain discovery, exploited hosts, compromised users, host cleanup, flags, and the domain password review.</p></div></div>
+    <div class="phase" data-searchable><div class="pnum">7</div><div class="pbody"><h3>Findings</h3><p>One entry per vulnerability, with its own CWE, CVSS, impact, and proof. This is where most of your exam marks live.</p></div></div>
+
+    <h2 class="sec" id="finding">Anatomy of a single finding</h2>
+    <p class="intro">Write this the moment you confirm the bug, while the raw request and response are still on screen. One vulnerability, one entry. Never fold two bugs together.</p>
+    <section class="card" data-searchable>
+      <div class="card-head"><h3>Required fields</h3><span class="tag t-rce">write it fresh</span></div>
+      <dl class="report">
+        <dt>Title</dt><dd>Specific and located, for example "Reflected XSS in the search parameter of /products".</dd>
+        <dt>CWE</dt><dd>The weakness class, confirmed against MITRE. One primary CWE per finding.</dd>
+        <dt>CVSS</dt><dd>Vector string and score from the SysReptor calculator, not a number from memory.</dd>
+        <dt>Overview</dt><dd>What the flaw is and where it lives, in two or three sentences.</dd>
+        <dt>Impact</dt><dd>What an attacker achieves with it: data read, auth bypass, RCE, pivot.</dd>
+        <dt>Affected components</dt><dd>The exact URL, parameter, endpoint, or host.</dd>
+        <dt>Recommendations</dt><dd>How to fix the class of bug. Recommend, do not hand over patched code.</dd>
+        <dt>References</dt><dd>CWE link, vendor advisory, or relevant standard.</dd>
+        <dt>Details / PoC</dt><dd>The exact request, the payload, and labelled screenshots that reproduce it.</dd>
+      </dl>
+    </section>
+
+    <h2 class="sec" id="sev">CVSS severity scale</h2>
+    <p class="intro">The FIRST qualitative bands. Let the calculator produce the score, then read the band off this table for the summary counts.</p>
+    <table class="sev">
+      <thead><tr><th>Severity</th><th>Score range</th></tr></thead>
+      <tbody>
+        <tr data-searchable><td class="s" style="color:var(--rce)">Critical</td><td class="r">9.0 – 10.0</td></tr>
+        <tr data-searchable><td class="s" style="color:#ff9f6b">High</td><td class="r">7.0 – 8.9</td></tr>
+        <tr data-searchable><td class="s" style="color:var(--warn)">Medium</td><td class="r">4.0 – 6.9</td></tr>
+        <tr data-searchable><td class="s" style="color:var(--data)">Low</td><td class="r">0.1 – 3.9</td></tr>
+        <tr data-searchable><td class="s" style="color:var(--dim)">None</td><td class="r">0.0</td></tr>
+      </tbody>
+    </table>
+
+    <h2 class="sec" id="evidence">Evidence rules</h2>
+    <ul class="rules">
+      <li data-searchable>Capture the screenshot at the moment of proof, before you clean up or move on. You rarely get the state back.</li>
+      <li data-searchable>Label every screenshot and code block with what it shows, so a reader who skims still follows the chain.</li>
+      <li data-searchable>Redact session tokens, real credentials, and anything out of scope before it goes in the report.</li>
+      <li data-searchable>Paste the raw request and response, not a retyped version. The exact bytes are the proof.</li>
+      <li data-searchable>Record every file you drop on a host with its MD5, so pentest activity is never mistaken for a breach.</li>
+    </ul>
+
+    <h2 class="sec" id="tools">Tooling</h2>
+    <table>
+      <thead><tr><th>Tool</th><th>What it does for the report</th></tr></thead>
+      <tbody>
+        <tr data-searchable><td class="sect">SysReptor</td><td class="fields">Free, self-hosted reporting tool. Use its HTB template and built-in CVSS calculator. This is where the whole report lives.</td></tr>
+        <tr data-searchable><td class="sect">MITRE CWE list</td><td class="fields">Confirm the CWE for each finding against the source, rather than guessing the number.</td></tr>
+        <tr data-searchable><td class="sect">An LLM (ChatGPT, Claude)</td><td class="fields">Reword your own drafts, suggest a CWE, sanity-check a CVSS vector. Verify everything it returns. Do not let it write findings from scratch.</td></tr>
+        <tr data-searchable><td class="sect">DPAT</td><td class="fields">Only if an AD password dump (NTDS.dit) is in scope. Generates the password statistics for the Domain Password Review.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 class="sec" id="rules">Golden rules</h2>
+    <ul class="rules">
+      <li data-searchable>Write each finding the moment you confirm it, while the output is still on your screen.</li>
+      <li data-searchable>One finding per vulnerability. Never group two bugs into a single entry.</li>
+      <li data-searchable>Write walkthroughs in the third person, "the tester", not "I".</li>
+      <li data-searchable>Recommend the fix. Do not apply it, and do not supply corrected code.</li>
+      <li data-searchable>Put only the shortest attack path in the summary walkthrough. Keep the full chain in the appendix.</li>
+      <li data-searchable>Build the skeleton first so every trigger drops into a section that already exists.</li>
+      <li data-searchable>Finish the Executive Summary and Recommendations last, when you know the whole story.</li>
+      <li data-searchable>Take a break before the final proofread. Fresh eyes catch what tired ones miss.</li>
+    </ul>
+
+    <h2 class="sec" id="proof">Pre-submission pass</h2>
+    <ul class="rules">
+      <li data-searchable>Every captured flag has a row in Flags Discovered, with its full path and method.</li>
+      <li data-searchable>Every finding has a CWE, a CVSS vector, a PoC, and a remediation.</li>
+      <li data-searchable>The summary counts match the number of findings at each severity.</li>
+      <li data-searchable>Every file dropped on a host is listed in Host Cleanup with its MD5.</li>
+      <li data-searchable>Screenshots are labelled and sensitive data is redacted.</li>
+      <li data-searchable>Executive Summary reads clean to a non-technical reader.</li>
+      <li data-searchable>Read it once more after a break, then submit.</li>
+    </ul>
+
+    <p class="nohits hidden" id="nohits">No matches. <a href="#" onclick="clearF();return false">clear filter</a></p>
+  </main>
+</div>
+
+<footer>
+  Reporting workflow adapted from Bruno Rocha Moura's trigger-based CPTS report method, applied to CWES web exploitation. Use only against systems you are authorised to test.
+</footer>
+
+<script>
+  function copyCode(btn){
+    const code = btn.parentElement.querySelector("code");
+    const txt = code.innerText;
+    navigator.clipboard.writeText(txt).then(()=>{
+      const o = btn.textContent; btn.textContent="copied"; setTimeout(()=>btn.textContent=o,1200);
+    }).catch(()=>{
+      const r=document.createRange(); r.selectNode(code);
+      const s=getSelection(); s.removeAllRanges(); s.addRange(r);
+      try{document.execCommand("copy");btn.textContent="copied";setTimeout(()=>btn.textContent="copy",1200);}catch(e){}
+      s.removeAllRanges();
+    });
+  }
+  const q = document.getElementById("q");
+  const items = Array.from(document.querySelectorAll("[data-searchable]"));
+  const nohits = document.getElementById("nohits");
+  function applyF(){
+    const v = q.value.trim().toLowerCase();
+    let hits = 0;
+    items.forEach(el=>{
+      const match = !v || el.textContent.toLowerCase().includes(v);
+      el.classList.toggle("hidden", !match);
+      if(match) hits++;
+    });
+    nohits.classList.toggle("hidden", !(v && hits===0));
+  }
+  function clearF(){ q.value=""; applyF(); q.focus(); }
+  q.addEventListener("input", applyF);
+</script>
+</body>
+</html>
